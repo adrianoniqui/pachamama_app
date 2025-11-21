@@ -1,0 +1,82 @@
+{
+  "project_info": {
+    "project_number": "19336410017",
+    "project_id": "pachamama-a1da9",
+    "storage_bucket": "pachamama-a1da9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:19336410017:android:49d020788086485140d1e0",
+        "android_client_info": {
+          "package_name": "com.example.pachamama"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "19336410017-pku4sm5rtq2fvlba1r03f6jl268ess52.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAmfDEIHmtZER4fBW0KjjjpV7FqGtbDu1Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "19336410017-pku4sm5rtq2fvlba1r03f6jl268ess52.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "19336410017-c3bpr9u9ntqhks9a84it5pmvsmeeg0cg.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.pachamama"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:19336410017:android:073f8ed74cfec75440d1e0",
+        "android_client_info": {
+          "package_name": "com.pachamama.pachamama_pos"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "19336410017-pku4sm5rtq2fvlba1r03f6jl268ess52.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAmfDEIHmtZER4fBW0KjjjpV7FqGtbDu1Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "19336410017-pku4sm5rtq2fvlba1r03f6jl268ess52.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "19336410017-c3bpr9u9ntqhks9a84it5pmvsmeeg0cg.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.pachamama"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
