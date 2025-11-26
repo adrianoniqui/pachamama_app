@@ -24,23 +24,12 @@ class KitchenBoardScreen extends StatelessWidget {
               {
                 'id': '101',
                 'table': 'Mesa 1',
-                'items': ['Chicharrón Personal', 'Chicha Morada']
+                'items': ['Chicharrón Personal', 'Chicha Morada'],
               },
               {
                 'id': '104',
                 'table': 'Mesa 5',
-                'items': ['Chicharrón Familiar']
-              },
-            ],
-          ),
-          _KanbanColumn(
-            title: 'EN PREPARACIÓN',
-            color: Colors.orangeAccent,
-            orders: const [
-              {
-                'id': '102',
-                'table': 'Mesa 3',
-                'items': ['Jalea Mixta']
+                'items': ['Chicharrón Familiar'],
               },
             ],
           ),
@@ -51,7 +40,7 @@ class KitchenBoardScreen extends StatelessWidget {
               {
                 'id': '100',
                 'table': 'Mesa 2',
-                'items': ['Leche de Tigre']
+                'items': ['Leche de Tigre'],
               },
             ],
           ),
@@ -88,8 +77,9 @@ class _KanbanColumn extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: color.withOpacity(0.2),
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(16)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(16),
+                ),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -106,8 +96,10 @@ class _KanbanColumn extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: color,
                       borderRadius: BorderRadius.circular(12),
@@ -115,7 +107,9 @@ class _KanbanColumn extends StatelessWidget {
                     child: Text(
                       '${orders.length}',
                       style: const TextStyle(
-                          color: Colors.black, fontWeight: FontWeight.bold),
+                        color: Colors.black,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ],
@@ -140,39 +134,46 @@ class _KanbanColumn extends StatelessWidget {
                               Text(
                                 '#${order['id']}',
                                 style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white54),
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white54,
+                                ),
                               ),
                               Text(
                                 order['table'],
                                 style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: AppTheme.jordyBlue),
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.jordyBlue,
+                                ),
                               ),
                             ],
                           ),
                           const Divider(),
-                          ...List<String>.from(order['items'])
-                              .map((item) => Padding(
-                                    padding:
-                                        const EdgeInsets.symmetric(vertical: 2),
-                                    child: Row(
-                                      children: [
-                                        const Icon(Icons.restaurant,
-                                            size: 12, color: Colors.white30),
-                                        const SizedBox(width: 8),
-                                        Text(item),
-                                      ],
-                                    ),
-                                  )),
+                          ...List<String>.from(order['items']).map(
+                            (item) => Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.restaurant,
+                                    size: 12,
+                                    color: Colors.white30,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(item),
+                                ],
+                              ),
+                            ),
+                          ),
                           const SizedBox(height: 12),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
                               TextButton(
                                 onPressed: () {},
-                                child: Text('MOVER >',
-                                    style: TextStyle(color: color)),
+                                child: Text(
+                                  'MOVER >',
+                                  style: TextStyle(color: color),
+                                ),
                               ),
                             ],
                           ),
