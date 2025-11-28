@@ -8,6 +8,7 @@ import '../../features/admin/presentation/screens/menu_management_screen.dart';
 import '../../features/orders/presentation/screens/tables_screen.dart';
 import '../../features/orders/presentation/screens/order_taking_screen.dart';
 import '../../features/kitchen/presentation/screens/kitchen_board_screen.dart';
+import '../../features/products/presentation/screens/firebase_test_screen.dart';
 
 // Placeholders for screens not yet created to avoid import errors if file doesn't exist yet
 // We will create these files in the next steps, but for now let's assume they exist or use placeholders if imports fail.
@@ -16,12 +17,13 @@ import '../../features/kitchen/presentation/screens/kitchen_board_screen.dart';
 // No, I'll create the files immediately after this.
 
 final appRouter = GoRouter(
-  initialLocation: '/login',
+  initialLocation: '/test-firebase',
   routes: [
     GoRoute(
-      path: '/login',
-      builder: (context, state) => const LoginScreen(),
+      path: '/test-firebase',
+      builder: (context, state) => const FirebaseTestScreen(),
     ),
+    GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
     GoRoute(
       path: '/roles',
       builder: (context, state) => const RoleSelectionScreen(),
@@ -39,10 +41,7 @@ final appRouter = GoRouter(
       builder: (context, state) => const MenuManagementScreen(),
     ),
     // Placeholders
-    GoRoute(
-      path: '/orders',
-      builder: (context, state) => const TablesScreen(),
-    ),
+    GoRoute(path: '/orders', builder: (context, state) => const TablesScreen()),
     GoRoute(
       path: '/orders/take/:tableId',
       builder: (context, state) {
