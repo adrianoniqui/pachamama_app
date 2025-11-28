@@ -1,4 +1,4 @@
-import '../entities/product.dart';
+import '../../../../core/domain/entities/product.dart';
 
 abstract class MenuRepository {
   // Obtener todos los productos (Stream para tiempo real)

@@ -1,4 +1,4 @@
-import '../entities/product.dart';
+import '../../../../core/domain/entities/product.dart';
 import '../repositories/product_repository.dart';
 
 class CreateProduct {

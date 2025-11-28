@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
-import '../../domain/entities/product.dart';
+import '../../../../core/domain/entities/product.dart';
 import '../../domain/repositories/menu_repository.dart';
 
 // Events

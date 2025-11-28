@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/domain/entities/product.dart';
 import '../../data/repositories/firebase_menu_repository.dart';
-import '../../domain/entities/product.dart';
 import '../bloc/menu_bloc.dart';
 
 class MenuManagementScreen extends StatelessWidget {
@@ -119,9 +119,7 @@ class _MenuManagementView extends StatelessWidget {
 
               if (name.isNotEmpty && price > 0) {
                 final newProduct = Product(
-                  id:
-                      product?.id ??
-                      '', // ID vacío para nuevos, Firestore lo generará si usamos .add() pero aquí el repo maneja la lógica
+                  id: product?.id ?? '',
                   name: name,
                   price: price,
                   category: category,
@@ -196,15 +194,7 @@ class _ProductCard extends StatelessWidget {
                     IconButton(
                       icon: const Icon(Icons.edit, size: 20),
                       onPressed: () {
-                        // Hacky way to access the _MenuManagementView methods or just rebuild the dialog logic here
-                        // For simplicity, I'll just copy the dialog logic or make it static/public.
-                        // Better: Pass a callback or use a proper mixin.
-                        // For this "Junior Dev" lesson, let's just find the parent context's method? No, that's hard.
-                        // Let's just re-implement the dialog call here or move it to a separate widget.
-                        // I will move the dialog logic to a static method or just duplicate it for now to keep it simple in one file.
-                        // Actually, I can't access _showProductDialog from here easily.
-                        // I will make _showProductDialog a static method of _MenuManagementView or just put it in the file scope.
-                        _showProductDialog(context, product);
+                        _showProductDialog(context, product: product);
                       },
                     ),
                     IconButton(
@@ -229,7 +219,7 @@ class _ProductCard extends StatelessWidget {
 }
 
 // Helper function for dialog (moved out of class to be accessible)
-void _showProductDialog(BuildContext context, [Product? product]) {
+void _showProductDialog(BuildContext context, {Product? product}) {
   final nameController = TextEditingController(text: product?.name ?? '');
   final priceController = TextEditingController(
     text: product?.price.toString() ?? '',

@@ -13,9 +13,9 @@ Cada paso abajo está diseñado para ser un "bloque" de trabajo manejable.
 ## Objetivos Secuenciales
 
 ### Fase 1: Gestión de Productos (El Corazón)
-1.  [ ] **Verificar Repositorio de Productos**: Asegurar que `ProductRepository` tenga métodos para Crear, Leer, Actualizar y Borrar (CRUD) productos en Firebase.
-2.  [ ] **Implementar ProductBloc**: Crear el BLoC que manejará el estado de los productos (Cargando, Lista de Productos, Error).
-3.  [ ] **Conectar Pantalla de Menú**: Hacer que `MenuManagementScreen` use `ProductBloc` para mostrar los productos reales y permitir agregar/editar.
+1.  [x] **Verificar Repositorio de Productos**: Asegurar que `ProductRepository` tenga métodos para Crear, Leer, Actualizar y Borrar (CRUD) productos en Firebase.
+2.  [x] **Implementar ProductBloc**: Crear el BLoC que manejará el estado de los productos (Cargando, Lista de Productos, Error). (Implementado como `MenuBloc` en Admin).
+3.  [x] **Conectar Pantalla de Menú**: Hacer que `MenuManagementScreen` use `ProductBloc` para mostrar los productos reales y permitir agregar/editar.
 
 ### Fase 2: Toma de Pedidos (Meseros)
 4.  [ ] **Pantalla de Mesas**: Finalizar `TablesScreen` para visualizar y seleccionar mesas disponibles/ocupadas.

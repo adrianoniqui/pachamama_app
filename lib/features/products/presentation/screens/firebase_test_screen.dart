@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
-import '../../domain/entities/product.dart';
+import '../../../../core/domain/entities/product.dart';
 import '../../data/repositories/product_repository_impl.dart';
+import '../../domain/usecases/create_product.dart';
 
 class FirebaseTestScreen extends StatefulWidget {
   const FirebaseTestScreen({super.key});
@@ -12,7 +13,16 @@ class FirebaseTestScreen extends StatefulWidget {
 
 class _FirebaseTestScreenState extends State<FirebaseTestScreen> {
   final repository = ProductRepositoryImpl();
+  late final CreateProduct createProductUseCase;
   String? _statusMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    // Aquí realizamos la "Inyección de Dependencias" manual
+    // Conectamos el Caso de Uso con la Implementación del Repositorio
+    createProductUseCase = CreateProduct(repository);
+  }
 
   void _showStatus(String message) {
     setState(() {
@@ -23,24 +33,29 @@ class _FirebaseTestScreenState extends State<FirebaseTestScreen> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _addTestProduct() async {
+  Future<void> _addTestProduct({bool simulateError = false}) async {
     try {
       final newProduct = Product(
         id: const Uuid().v4(),
-        name: 'Producto Test ${DateTime.now().second}',
+        // Si simulamos error, enviamos nombre vacío o precio 0 para probar la validación
+        name: simulateError ? '' : 'Producto Test ${DateTime.now().second}',
         description: 'Descripción de prueba creada desde la app',
-        price: 25.50,
+        price: simulateError ? 0 : 25.50,
         category: 'Pruebas',
         imageUrl: 'https://via.placeholder.com/150',
         isAvailable: true,
         stock: 10,
       );
 
-      await repository.createProduct(newProduct);
+      // Usamos el Caso de Uso (que contiene las validaciones)
+      // En lugar de llamar al repositorio directamente
+      await createProductUseCase(newProduct);
+
       _showStatus('Producto creado: ${newProduct.name}');
-      setState(() {}); // Recargar la lista (si no usamos stream)
+      setState(() {});
     } catch (e) {
-      _showStatus('Error al crear: $e');
+      // Aquí capturaremos la excepción de validación del dominio
+      _showStatus('Validación: $e');
     }
   }
 
@@ -61,9 +76,19 @@ class _FirebaseTestScreenState extends State<FirebaseTestScreen> {
                 ),
                 const SizedBox(height: 20),
                 ElevatedButton.icon(
-                  onPressed: _addTestProduct,
+                  onPressed: () => _addTestProduct(simulateError: false),
                   icon: const Icon(Icons.add),
-                  label: const Text('Crear Producto de Prueba'),
+                  label: const Text('Crear Producto Válido'),
+                ),
+                const SizedBox(height: 10),
+                ElevatedButton.icon(
+                  onPressed: () => _addTestProduct(simulateError: true),
+                  icon: const Icon(Icons.error_outline),
+                  label: const Text('Probar Validación (Error)'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red.shade900,
+                    foregroundColor: Colors.white,
+                  ),
                 ),
               ],
             ),
