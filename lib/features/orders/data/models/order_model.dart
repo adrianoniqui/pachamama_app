@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../../domain/entities/order.dart';
+import '../../domain/entities/order_item.dart';
+import '../../domain/entities/order_entity.dart';
 
 class OrderItemModel extends OrderItem {
   const OrderItemModel({
