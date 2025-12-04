@@ -1,37 +1,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../../domain/entities/order_item.dart';
 import '../../domain/entities/order_entity.dart';
+import 'order_item_model.dart';
 
-class OrderItemModel extends OrderItem {
-  const OrderItemModel({
-    required super.productId,
-    required super.name,
-    required super.quantity,
-    required super.price,
-    super.notes,
-  });
-
-  factory OrderItemModel.fromJson(Map<String, dynamic> json) {
-    return OrderItemModel(
-      productId: json['productId'] ?? '',
-      name: json['name'] ?? '',
-      quantity: json['quantity'] ?? 0,
-      price: (json['price'] ?? 0).toDouble(),
-      notes: json['notes'] ?? '',
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'productId': productId,
-      'name': name,
-      'quantity': quantity,
-      'price': price,
-      'notes': notes,
-    };
-  }
-}
-
+/// Modelo de datos para órdenes completas
+///
+/// Esta clase extiende [OrderEntity] (entidad del dominio) y agrega
+/// la capacidad de serialización/deserialización para Firebase.
+///
+/// **Separación de responsabilidades:**
+/// - [OrderItemModel] maneja items individuales
+/// - [OrderModel] maneja la orden completa con todos sus atributos
 class OrderModel extends OrderEntity {
   const OrderModel({
     required super.id,
