@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/repositories/printer_repository.dart';
 import '../../data/repositories/bluetooth_printer_repository.dart';
@@ -35,7 +36,29 @@ class _PrinterSettingsScreenState extends State<PrinterSettingsScreen> {
 
   Future<void> _loadDevices() async {
     setState(() => _isLoading = true);
+
     try {
+      // Solicitar permisos de Bluetooth para Android 12+
+      final bluetoothScan = await Permission.bluetoothScan.request();
+      final bluetoothConnect = await Permission.bluetoothConnect.request();
+
+      if (!bluetoothScan.isGranted || !bluetoothConnect.isGranted) {
+        setState(() => _isLoading = false);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Se necesitan permisos de Bluetooth para buscar dispositivos',
+              ),
+              backgroundColor: Colors.orange,
+              duration: Duration(seconds: 4),
+            ),
+          );
+        }
+        return;
+      }
+
+      // Ahora sí buscar dispositivos
       final devices = await _printerRepo.getPairedDevices();
       setState(() {
         _devices = devices;

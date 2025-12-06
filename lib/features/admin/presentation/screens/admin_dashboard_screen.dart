@@ -38,23 +38,29 @@ class AdminDashboardScreen extends StatelessWidget {
             const Row(
               children: [
                 Expanded(
-                    child: _SummaryCard(
-                        title: 'Total Ventas',
-                        value: 'S/ 12,450',
-                        color: Colors.green)),
+                  child: _SummaryCard(
+                    title: 'Total Ventas',
+                    value: 'S/ 12,450',
+                    color: Colors.green,
+                  ),
+                ),
                 SizedBox(width: 16),
                 Expanded(
-                    child: _SummaryCard(
-                        title: 'Utilidad Neta',
-                        value: 'S/ 4,200',
-                        color: Colors.blue)),
+                  child: _SummaryCard(
+                    title: 'Utilidad Neta',
+                    value: 'S/ 4,200',
+                    color: Colors.blue,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 24),
 
             // Sales Chart
-            Text('Tendencia de Ventas',
-                style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              'Tendencia de Ventas',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 16),
             Container(
               height: 200,
@@ -82,8 +88,9 @@ class AdminDashboardScreen extends StatelessWidget {
                       barWidth: 4,
                       dotData: const FlDotData(show: false),
                       belowBarData: BarAreaData(
-                          show: true,
-                          color: AppTheme.jordyBlue.withOpacity(0.2)),
+                        show: true,
+                        color: AppTheme.jordyBlue.withOpacity(0.2),
+                      ),
                     ),
                   ],
                 ),
@@ -92,11 +99,12 @@ class AdminDashboardScreen extends StatelessWidget {
             const SizedBox(height: 32),
 
             // Control Total Section
-            Text('Control Total del Sistema',
-                style: Theme.of(context)
-                    .textTheme
-                    .headlineSmall
-                    ?.copyWith(color: AppTheme.lavender)),
+            Text(
+              'Control Total del Sistema',
+              style: Theme.of(
+                context,
+              ).textTheme.headlineSmall?.copyWith(color: AppTheme.lavender),
+            ),
             const SizedBox(height: 16),
             _MenuButton(
               title: 'Inventario',
@@ -117,6 +125,13 @@ class AdminDashboardScreen extends StatelessWidget {
               subtitle: 'Configurar Yape/Plin/Efectivo',
               icon: Icons.payment,
               onTap: () {}, // Placeholder
+            ),
+            const SizedBox(height: 12),
+            _MenuButton(
+              title: 'Configurar Impresora',
+              subtitle: 'Conectar impresora Bluetooth',
+              icon: Icons.print,
+              onTap: () => context.push('/printer-settings'),
             ),
             const SizedBox(height: 32),
 
@@ -176,8 +191,11 @@ class _SummaryCard extends StatelessWidget {
   final String value;
   final Color color;
 
-  const _SummaryCard(
-      {required this.title, required this.value, required this.color});
+  const _SummaryCard({
+    required this.title,
+    required this.value,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -193,9 +211,14 @@ class _SummaryCard extends StatelessWidget {
         children: [
           Text(title, style: const TextStyle(color: Colors.white70)),
           const SizedBox(height: 8),
-          Text(value,
-              style: TextStyle(
-                  fontSize: 24, fontWeight: FontWeight.bold, color: color)),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
         ],
       ),
     );
@@ -208,11 +231,12 @@ class _MenuButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
 
-  const _MenuButton(
-      {required this.title,
-      required this.subtitle,
-      required this.icon,
-      required this.onTap});
+  const _MenuButton({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -223,7 +247,9 @@ class _MenuButton extends StatelessWidget {
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-            color: AppTheme.oxfordBlue, borderRadius: BorderRadius.circular(8)),
+          color: AppTheme.oxfordBlue,
+          borderRadius: BorderRadius.circular(8),
+        ),
         child: Icon(icon, color: AppTheme.jordyBlue),
       ),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),

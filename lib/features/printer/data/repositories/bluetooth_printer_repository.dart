@@ -1,4 +1,5 @@
-import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
+import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart'
+    as thermal;
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import '../../domain/repositories/printer_repository.dart';
 import '../../../orders/domain/entities/order_entity.dart';
@@ -6,46 +7,57 @@ import 'package:intl/intl.dart';
 
 /// Implementación de PrinterRepository usando print_bluetooth_thermal
 /// Compatible con Gradle 8.6+ y Android 10+
+///
+/// **¿Por qué usamos dos paquetes?**
+/// - `print_bluetooth_thermal`: Maneja la conexión Bluetooth con la impresora
+/// - `esc_pos_utils_plus`: Genera los comandos ESC/POS para formatear el ticket
+///
+/// **Arquitectura:**
+/// Esta clase es parte de la capa de datos (Data Layer) y es la implementación
+/// concreta del contrato PrinterRepository definido en la capa de dominio.
 class BluetoothPrinterRepository implements PrinterRepository {
   @override
   Future<List<BluetoothDevice>> getPairedDevices() async {
     try {
-      final List<BluetoothInfo> devices =
-          await PrintBluetoothThermal.pairedBluetooths;
+      // Intentar obtener dispositivos pareados
+      final devices = await thermal.PrintBluetoothThermal.pairedBluetooths;
 
       return devices.map((device) {
         return BluetoothDevice(name: device.name, address: device.macAdress);
       }).toList();
     } catch (e) {
-      throw Exception('Error al buscar dispositivos: $e');
+      // Si falla (sin permisos o error), devolver lista vacía
+      print('Error al buscar dispositivos: $e');
+      return [];
     }
   }
 
   @override
   Future<bool> connect(BluetoothDevice device) async {
     try {
-      final result = await PrintBluetoothThermal.connect(
+      final result = await thermal.PrintBluetoothThermal.connect(
         macPrinterAddress: device.address,
       );
       return result;
     } catch (e) {
-      throw Exception('Error al conectar: $e');
+      print('Error al conectar: $e');
+      return false;
     }
   }
 
   @override
   Future<void> disconnect() async {
     try {
-      await PrintBluetoothThermal.disconnect;
+      await thermal.PrintBluetoothThermal.disconnect;
     } catch (e) {
-      throw Exception('Error al desconectar: $e');
+      print('Error al desconectar: $e');
     }
   }
 
   @override
   Future<bool> isConnected() async {
     try {
-      return await PrintBluetoothThermal.connectionStatus;
+      return await thermal.PrintBluetoothThermal.connectionStatus;
     } catch (e) {
       return false;
     }
@@ -59,17 +71,18 @@ class BluetoothPrinterRepository implements PrinterRepository {
     }
 
     try {
-      // Crear el generador de comandos ESC/POS
-      // CapabilityProfile.load() carga el perfil de capacidades de la impresora
-      // PaperSize.mm58 indica que usamos papel de 58mm de ancho
+      // **Paso 1: Cargar el perfil de capacidades de la impresora**
+      // Esto determina qué comandos ESC/POS soporta nuestra impresora
       final profile = await CapabilityProfile.load();
-      final generator = Generator(PaperSize.mm58, profile);
+
+      // **Paso 2: Crear el generador de comandos ESC/POS**
+      // PaperSize.mm80 es el tamaño de papel más común (80mm de ancho)
+      final generator = Generator(PaperSize.mm80, profile);
       List<int> bytes = [];
 
-      // Resetear la impresora para limpiar cualquier formato previo
-      bytes += generator.reset();
-
-      // Header - Centro, Negrita, Tamaño Grande
+      // **HEADER - Nombre del restaurante**
+      // Usamos PosTextSize.size2 para texto grande (200%)
+      // PosAlign.center para centrar el texto
       bytes += generator.text(
         'PACHAMAMA',
         styles: PosStyles(
@@ -90,9 +103,10 @@ class BluetoothPrinterRepository implements PrinterRepository {
         styles: PosStyles(align: PosAlign.center),
       );
 
-      bytes += generator.feed(1); // Línea en blanco
+      // feed() agrega líneas vacías
+      bytes += generator.feed(1);
 
-      // Datos de la orden - Alineación a la izquierda
+      // **DATOS DE LA ORDEN**
       bytes += generator.text(
         'Mesa: ${order.tableNumber}',
         styles: PosStyles(align: PosAlign.left),
@@ -113,15 +127,24 @@ class BluetoothPrinterRepository implements PrinterRepository {
         styles: PosStyles(align: PosAlign.center),
       );
 
-      // Lista de items de la orden
+      // **ITEMS DE LA ORDEN**
+      // Usamos row() para crear una tabla con columnas alineadas
       for (var item in order.items) {
-        // Nombre del producto y cantidad
-        bytes += generator.text(
-          '${item.quantity}x ${item.name}',
-          styles: PosStyles(align: PosAlign.left),
-        );
+        // Línea 1: Cantidad y nombre del producto
+        bytes += generator.row([
+          PosColumn(
+            text: '${item.quantity}x',
+            width: 2,
+            styles: PosStyles(align: PosAlign.left),
+          ),
+          PosColumn(
+            text: item.name,
+            width: 10,
+            styles: PosStyles(align: PosAlign.left),
+          ),
+        ]);
 
-        // Precio del item (precio unitario * cantidad)
+        // Línea 2: Precio (alineado a la derecha)
         bytes += generator.text(
           'S/ ${(item.price * item.quantity).toStringAsFixed(2)}',
           styles: PosStyles(align: PosAlign.right),
@@ -133,7 +156,7 @@ class BluetoothPrinterRepository implements PrinterRepository {
         styles: PosStyles(align: PosAlign.center),
       );
 
-      // Total de la orden - Texto en negrita y grande
+      // **TOTAL**
       bytes += generator.text(
         'TOTAL:',
         styles: PosStyles(align: PosAlign.left, bold: true),
@@ -159,11 +182,16 @@ class BluetoothPrinterRepository implements PrinterRepository {
         styles: PosStyles(align: PosAlign.center, bold: true),
       );
 
-      // Agregar líneas en blanco al final antes de cortar
+      // Agregar 3 líneas vacías al final
       bytes += generator.feed(3);
 
-      // Enviar todos los bytes a la impresora Bluetooth
-      await PrintBluetoothThermal.writeBytes(bytes);
+      // cut() genera el comando para cortar el papel
+      bytes += generator.cut();
+
+      // **Paso 3: Enviar los bytes a la impresora Bluetooth**
+      // writeBytes() es el método de print_bluetooth_thermal que envía
+      // los comandos ESC/POS generados a la impresora conectada
+      await thermal.PrintBluetoothThermal.writeBytes(bytes);
     } catch (e) {
       throw Exception('Error al imprimir: $e');
     }
@@ -177,15 +205,11 @@ class BluetoothPrinterRepository implements PrinterRepository {
     }
 
     try {
-      // Crear el generador de comandos ESC/POS
+      // Cargar perfil y crear generador
       final profile = await CapabilityProfile.load();
-      final generator = Generator(PaperSize.mm58, profile);
+      final generator = Generator(PaperSize.mm80, profile);
       List<int> bytes = [];
 
-      // Resetear la impresora
-      bytes += generator.reset();
-
-      // Título del ticket de prueba
       bytes += generator.text(
         'PACHAMAMA POS',
         styles: PosStyles(
@@ -215,7 +239,6 @@ class BluetoothPrinterRepository implements PrinterRepository {
 
       bytes += generator.feed(1);
 
-      // Fecha y hora actual
       bytes += generator.text(
         DateFormat('dd/MM/yyyy HH:mm:ss').format(DateTime.now()),
         styles: PosStyles(align: PosAlign.center),
@@ -227,9 +250,9 @@ class BluetoothPrinterRepository implements PrinterRepository {
       );
 
       bytes += generator.feed(3);
+      bytes += generator.cut();
 
-      // Enviar a la impresora
-      await PrintBluetoothThermal.writeBytes(bytes);
+      await thermal.PrintBluetoothThermal.writeBytes(bytes);
     } catch (e) {
       throw Exception('Error al imprimir prueba: $e');
     }
