@@ -1,20 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-/// Representa un ítem individual dentro de una orden
-///
-/// Esta clase modela un producto que ha sido agregado a una orden,
-/// incluyendo su cantidad, precio y notas especiales.
-///
-/// **Responsabilidad**: Encapsular los datos de un producto seleccionado
-///
-/// **Propósito en Arquitectura Limpia**:
-/// - Es una entidad de valor (Value Object) reutilizable
-/// - Puede usarse en múltiples contextos (órdenes, carritos, etc.)
-/// - Sigue el Principio de Responsabilidad Única (SRP)
-///
-/// **Uso de Equatable**:
-/// Permite comparar dos OrderItem basándose en sus valores,
-/// no en su referencia en memoria. Útil para detectar cambios en listas.
+/// Ítem individual de una orden con producto, cantidad, precio y notas.
 class OrderItem extends Equatable {
   /// ID único del producto en el catálogo
   final String productId;
@@ -40,15 +26,8 @@ class OrderItem extends Equatable {
   });
 
   /// Calcula el total de este ítem (precio × cantidad)
-  ///
-  /// Este getter computed permite obtener el total sin almacenarlo,
-  /// evitando inconsistencias si quantity o price cambian.
   double get total => quantity * price;
 
-  /// Define qué propiedades se usan para comparar dos OrderItem
-  ///
-  /// Equatable usa esta lista para implementar == y hashCode.
-  /// Dos OrderItem son iguales si todos estos valores coinciden.
   @override
   List<Object?> get props => [productId, name, quantity, price, notes];
 }

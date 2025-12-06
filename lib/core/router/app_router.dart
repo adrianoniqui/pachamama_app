@@ -9,6 +9,7 @@ import '../../features/orders/presentation/screens/tables_screen.dart';
 import '../../features/orders/presentation/screens/order_taking_screen.dart';
 import '../../features/kitchen/presentation/screens/kitchen_board_screen.dart';
 import '../../features/products/presentation/screens/firebase_test_screen.dart';
+import '../../features/printer/presentation/screens/printer_settings_screen.dart';
 
 // Placeholders for screens not yet created to avoid import errors if file doesn't exist yet
 // We will create these files in the next steps, but for now let's assume they exist or use placeholders if imports fail.
@@ -17,7 +18,7 @@ import '../../features/products/presentation/screens/firebase_test_screen.dart';
 // No, I'll create the files immediately after this.
 
 final appRouter = GoRouter(
-  initialLocation: '/test-firebase',
+  initialLocation: '/login',
   routes: [
     GoRoute(
       path: '/test-firebase',
@@ -57,6 +58,10 @@ final appRouter = GoRouter(
       path: '/admin-daily',
       builder: (context, state) =>
           const Scaffold(body: Center(child: Text('Admin Daily Screen'))),
+    ),
+    GoRoute(
+      path: '/printer-settings',
+      builder: (context, state) => const PrinterSettingsScreen(),
     ),
   ],
 );

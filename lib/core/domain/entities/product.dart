@@ -1,14 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-/// Entidad de dominio que representa un Producto.
-///
-/// Esta entidad es compartida entre todos los módulos (products, admin, orders, etc.)
-/// para evitar duplicación de código y mantener consistencia.
-///
-/// **Por qué en Core:**
-/// En Clean Architecture, las entidades de dominio que son usadas por múltiples
-/// features deben estar en una capa compartida (core) para evitar dependencias
-/// circulares y duplicación.
+/// Entidad de producto compartida entre todos los módulos del sistema.
 class Product extends Equatable {
   final String id;
   final String name;
@@ -42,11 +34,7 @@ class Product extends Equatable {
     stock,
   ];
 
-  /// Método copyWith para facilitar la inmutabilidad.
-  ///
-  /// **Por qué es importante:**
-  /// Las entidades en Clean Architecture deben ser inmutables. Este método
-  /// permite crear copias modificadas sin mutar el objeto original.
+  /// Crea copia del producto con campos modificados
   Product copyWith({
     String? id,
     String? name,
@@ -69,12 +57,6 @@ class Product extends Equatable {
     );
   }
 
-  /// Conversión a Map para Firebase/Firestore.
-  ///
-  /// **Por qué aquí:**
-  /// Aunque normalmente la serialización estaría en la capa de datos (Model),
-  /// tener estos métodos en la entidad facilita la interoperabilidad cuando
-  /// diferentes módulos necesitan serializar sin crear múltiples Models.
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -88,11 +70,6 @@ class Product extends Equatable {
     };
   }
 
-  /// Factory constructor desde Map (Firebase/Firestore).
-  ///
-  /// **Nota sobre el ID:**
-  /// Firebase genera IDs automáticamente como document IDs, por eso
-  /// el documentId se pasa como parámetro separado.
   factory Product.fromMap(Map<String, dynamic> map, String documentId) {
     return Product(
       id: documentId,
