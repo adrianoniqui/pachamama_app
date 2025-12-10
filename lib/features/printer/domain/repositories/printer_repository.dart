@@ -1,4 +1,5 @@
-import 'package:pachamama_pos/features/orders/domain/entities/order_entity.dart';
+import '../entities/bluetooth_device.dart';
+import '../../../orders/domain/entities/order_entity.dart';
 
 /// Repository interface para operaciones de impresora
 abstract class PrinterRepository {
@@ -19,12 +20,4 @@ abstract class PrinterRepository {
 
   /// Imprimir ticket de prueba
   Future<void> printTestTicket();
-}
-
-/// Clase simple para representar dispositivo Bluetooth
-class BluetoothDevice {
-  final String name;
-  final String address;
-
-  BluetoothDevice({required this.name, required this.address});
 }

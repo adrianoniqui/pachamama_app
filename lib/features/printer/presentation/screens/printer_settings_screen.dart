@@ -3,6 +3,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/repositories/printer_repository.dart';
 import '../../data/repositories/bluetooth_printer_repository.dart';
+import '../../domain/entities/bluetooth_device.dart';
 
 /// Pantalla para configurar y conectar la impresora Bluetooth
 class PrinterSettingsScreen extends StatefulWidget {

@@ -4,6 +4,7 @@ import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import '../../domain/repositories/printer_repository.dart';
 import '../../../orders/domain/entities/order_entity.dart';
 import 'package:intl/intl.dart';
+import '../../domain/entities/bluetooth_device.dart';
 
 /// Implementación de PrinterRepository usando print_bluetooth_thermal
 /// Compatible con Gradle 8.6+ y Android 10+
@@ -18,6 +19,7 @@ import 'package:intl/intl.dart';
 class BluetoothPrinterRepository implements PrinterRepository {
   @override
   Future<List<BluetoothDevice>> getPairedDevices() async {
+    // Obtiene una lista de dispositivos Bluetooth que ya han sido vinculados con el teléfono
     try {
       // Intentar obtener dispositivos pareados
       final devices = await thermal.PrintBluetoothThermal.pairedBluetooths;
@@ -35,6 +37,7 @@ class BluetoothPrinterRepository implements PrinterRepository {
   @override
   Future<bool> connect(BluetoothDevice device) async {
     try {
+      // Intenta establecer conexión y devuelve bool según el resultado
       final result = await thermal.PrintBluetoothThermal.connect(
         macPrinterAddress: device.address,
       );
@@ -47,6 +50,7 @@ class BluetoothPrinterRepository implements PrinterRepository {
 
   @override
   Future<void> disconnect() async {
+    // Cierra la conexión activa con la impresora para liberar el recurso
     try {
       await thermal.PrintBluetoothThermal.disconnect;
     } catch (e) {
@@ -56,6 +60,7 @@ class BluetoothPrinterRepository implements PrinterRepository {
 
   @override
   Future<bool> isConnected() async {
+    // Consulta si existe una conexión activa con alguna impresora y retorna true/false
     try {
       return await thermal.PrintBluetoothThermal.connectionStatus;
     } catch (e) {
@@ -65,6 +70,7 @@ class BluetoothPrinterRepository implements PrinterRepository {
 
   @override
   Future<void> printTicket(OrderEntity order) async {
+    // Genera los comandos ESC/POS para el ticket de la orden y los envía a la impresora
     final connected = await isConnected();
     if (!connected) {
       throw Exception('Impresora no conectada');
@@ -199,6 +205,7 @@ class BluetoothPrinterRepository implements PrinterRepository {
 
   @override
   Future<void> printTestTicket() async {
+    // Genera un ticket sencillo de prueba con fecha y hora para verificar el funcionamiento
     final connected = await isConnected();
     if (!connected) {
       throw Exception('Impresora no conectada');
