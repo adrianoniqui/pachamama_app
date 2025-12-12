@@ -59,9 +59,14 @@ class LoadOrdersByStatusEvent extends OrderEvent {
   List<Object?> get props => [status];
 }
 
-/// Cargar órdenes activas
+/// Cargar órdenes activas (snapshot único)
 class LoadActiveOrdersEvent extends OrderEvent {
   const LoadActiveOrdersEvent();
+}
+
+/// Escuchar cambios en órdenes activas en tiempo real
+class WatchActiveOrdersEvent extends OrderEvent {
+  const WatchActiveOrdersEvent();
 }
 
 /// Actualizar solo el estado de una orden

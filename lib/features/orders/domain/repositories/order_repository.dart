@@ -26,6 +26,10 @@ abstract class OrderRepository {
   /// Obtiene órdenes activas (pending y ready)
   Future<List<OrderEntity>> getAllActiveOrders();
 
+  /// Escucha cambios en órdenes activas en tiempo real
+  /// Retorna un Stream que emite cada vez que cambian las órdenes en Firebase
+  Stream<List<OrderEntity>> watchActiveOrders();
+
   /// Actualiza solo el estado de una orden
   Future<void> updateOrderStatus(String orderId, String newStatus);
 }

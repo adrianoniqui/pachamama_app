@@ -125,6 +125,23 @@ class FirebaseOrderRepository implements OrderRepository {
     }
   }
 
+  @override
+  Stream<List<OrderEntity>> watchActiveOrders() {
+    // snapshots() crea un Stream que emite automáticamente cuando cambian los datos
+    // Este es el CORAZÓN de la sincronización en tiempo real
+    return _firestore
+        .collection(_collection)
+        .where('status', whereIn: ['pending', 'ready', 'in_progress'])
+        .orderBy('createdAt', descending: true)
+        .snapshots() // ← CLAVE: Stream en lugar de Future
+        .map((snapshot) {
+          // Convertir cada documento a OrderEntity
+          return snapshot.docs
+              .map((doc) => OrderModel.fromSnapshot(doc))
+              .toList();
+        });
+  }
+
   // Operaciones Específicas
 
   @override

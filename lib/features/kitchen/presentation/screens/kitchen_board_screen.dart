@@ -25,8 +25,8 @@ class _KitchenBoardScreenState extends State<KitchenBoardScreen>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
 
-    // Cargar órdenes activas al iniciar
-    context.read<OrderBloc>().add(const LoadActiveOrdersEvent());
+    // ¡CAMBIO IMPORTANTE! Usar WatchActiveOrdersEvent para tiempo real
+    context.read<OrderBloc>().add(const WatchActiveOrdersEvent());
   }
 
   @override
@@ -44,14 +44,7 @@ class _KitchenBoardScreenState extends State<KitchenBoardScreen>
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go('/roles'),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              context.read<OrderBloc>().add(const LoadActiveOrdersEvent());
-            },
-          ),
-        ],
+        // Ya NO necesitamos botón de refresh - se actualiza automáticamente
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: AppTheme.jordyBlue,

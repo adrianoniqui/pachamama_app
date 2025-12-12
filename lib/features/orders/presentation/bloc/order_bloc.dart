@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../domain/entities/order_entity.dart';
 import '../../domain/usecases/create_order.dart';
 import '../../domain/usecases/update_order.dart';
 import '../../domain/usecases/get_order_by_id.dart';
@@ -6,6 +7,7 @@ import '../../domain/usecases/delete_order.dart';
 import '../../domain/usecases/get_orders_by_table.dart';
 import '../../domain/usecases/get_orders_by_status.dart';
 import '../../domain/usecases/get_active_orders.dart';
+import '../../domain/usecases/watch_active_orders.dart';
 import '../../domain/usecases/update_order_status.dart';
 import 'order_event.dart';
 import 'order_state.dart';
@@ -19,6 +21,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
   final GetOrdersByTable getOrdersByTable;
   final GetOrdersByStatus getOrdersByStatus;
   final GetActiveOrders getActiveOrders;
+  final WatchActiveOrders watchActiveOrders;
   final UpdateOrderStatus updateOrderStatus;
 
   OrderBloc({
@@ -29,6 +32,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
     required this.getOrdersByTable,
     required this.getOrdersByStatus,
     required this.getActiveOrders,
+    required this.watchActiveOrders,
     required this.updateOrderStatus,
   }) : super(const OrderInitial()) {
     on<CreateOrderEvent>(_onCreateOrder);
@@ -38,6 +42,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
     on<LoadOrdersByTableEvent>(_onLoadOrdersByTable);
     on<LoadOrdersByStatusEvent>(_onLoadOrdersByStatus);
     on<LoadActiveOrdersEvent>(_onLoadActiveOrders);
+    on<WatchActiveOrdersEvent>(_onWatchActiveOrders);
     on<UpdateOrderStatusEvent>(_onUpdateOrderStatus);
   }
 
@@ -134,6 +139,27 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
     } catch (e) {
       emit(OrderError(e.toString()));
     }
+  }
+
+  /// Handler para WatchActiveOrdersEvent
+  /// Este es el CORAZÓN de la sincronización en tiempo real
+  /// emit.forEach() escucha un Stream y emite un nuevo estado cada vez que el Stream emite datos
+  Future<void> _onWatchActiveOrders(
+    WatchActiveOrdersEvent event,
+    Emitter<OrderState> emit,
+  ) async {
+    emit(const OrderLoading());
+
+    await emit.forEach<List<OrderEntity>>(
+      watchActiveOrders(), // ← Stream de Firebase
+      onData: (orders) {
+        // Cada vez que Firebase emite nuevos datos, esta función se ejecuta
+        return OrdersListLoaded(orders);
+      },
+      onError: (error, stackTrace) {
+        return OrderError(error.toString());
+      },
+    );
   }
 
   Future<void> _onUpdateOrderStatus(

@@ -75,7 +75,6 @@ class BluetoothPrinterRepository implements PrinterRepository {
     if (!connected) {
       throw Exception('Impresora no conectada');
     }
-
     try {
       // **Paso 1: Cargar el perfil de capacidades de la impresora**
       // Esto determina qué comandos ESC/POS soporta nuestra impresora
@@ -179,12 +178,7 @@ class BluetoothPrinterRepository implements PrinterRepository {
       );
 
       bytes += generator.text(
-        '================================',
-        styles: PosStyles(align: PosAlign.center),
-      );
-
-      bytes += generator.text(
-        'Gracias por su compra',
+        'Gracias por su preferencia en PACHAMAMA',
         styles: PosStyles(align: PosAlign.center, bold: true),
       );
 

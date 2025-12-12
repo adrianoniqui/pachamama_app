@@ -47,7 +47,11 @@ final appRouter = GoRouter(
       path: '/orders/take/:tableId',
       builder: (context, state) {
         final tableId = int.parse(state.pathParameters['tableId']!);
-        return OrderTakingScreen(tableId: tableId);
+        final existingOrderId = state.uri.queryParameters['orderId'];
+        return OrderTakingScreen(
+          tableId: tableId,
+          existingOrderId: existingOrderId,
+        );
       },
     ),
     GoRoute(

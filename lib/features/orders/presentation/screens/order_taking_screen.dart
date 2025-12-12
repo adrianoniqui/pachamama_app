@@ -2,19 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
+import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../tables/domain/entities/table_entity.dart';
+import '../../../tables/domain/repositories/table_repository.dart';
+import '../../../printer/domain/repositories/printer_repository.dart';
 import '../../domain/entities/order_entity.dart';
 import '../../domain/entities/order_item.dart';
 import '../bloc/order_bloc.dart';
 import '../bloc/order_event.dart';
 import '../bloc/order_state.dart';
+import '../widgets/order_confirmation_dialog.dart';
 
 /// Pantalla mejorada para tomar pedidos
 /// Diseño mobile-first con productos en grid + carrito inferior
 class OrderTakingScreen extends StatefulWidget {
   final int tableId;
+  final String? existingOrderId; // ID de orden existente (si mesa ocupada)
 
-  const OrderTakingScreen({super.key, required this.tableId});
+  const OrderTakingScreen({
+    super.key,
+    required this.tableId,
+    this.existingOrderId,
+  });
 
   @override
   State<OrderTakingScreen> createState() => _OrderTakingScreenState();
@@ -28,10 +38,40 @@ class _OrderTakingScreenState extends State<OrderTakingScreen>
   // Carrito de compras (productId -> cantidad)
   final Map<String, CartItem> _cart = {};
 
+  // ID de la orden (null si es nueva, tiene valor si es existente)
+  String? _currentOrderId;
+  bool _isLoadingOrder = false;
+
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: _categories.length, vsync: this);
+
+    // Si se proporcionó una orden existente, cargarla
+    if (widget.existingOrderId != null) {
+      _loadExistingOrder(widget.existingOrderId!);
+    }
+  }
+
+  /// Carga una orden existente y pre-llena el carrito
+  Future<void> _loadExistingOrder(String orderId) async {
+    setState(() => _isLoadingOrder = true);
+
+    try {
+      context.read<OrderBloc>().add(LoadOrderByIdEvent(orderId));
+      _currentOrderId = orderId;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al cargar orden: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      setState(() => _isLoadingOrder = false);
+    }
   }
 
   @override
@@ -74,47 +114,80 @@ class _OrderTakingScreenState extends State<OrderTakingScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Mesa ${widget.tableId}'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
-        ),
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: AppTheme.jordyBlue,
-          labelColor: AppTheme.jordyBlue,
-          unselectedLabelColor: Colors.white54,
-          tabs: _categories.map((c) => Tab(text: c)).toList(),
-        ),
-      ),
-      body: Column(
-        children: [
-          // Grid de productos (ocupa la mayor parte)
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: _categories.map((category) {
-                return _ProductGrid(
-                  category: category,
-                  cart: _cart,
-                  onAdd: _addToCart,
-                  onRemove: _removeFromCart,
-                );
-              }).toList(),
-            ),
+    return BlocListener<OrderBloc, OrderState>(
+      listener: (context, state) {
+        // Cuando se carga una orden existente, pre-llenar el carrito
+        if (state is OrderLoaded && _cart.isEmpty) {
+          setState(() {
+            for (final item in state.order.items) {
+              _cart[item.productId] = CartItem(
+                id: item.productId,
+                name: item.name,
+                price: item.price,
+                quantity: item.quantity,
+              );
+            }
+          });
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Row(
+            children: [
+              Text('Mesa ${widget.tableId}'),
+              if (_isLoadingOrder) ...[
+                const SizedBox(width: 12),
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                ),
+              ],
+            ],
           ),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => context.pop(),
+          ),
+          bottom: TabBar(
+            controller: _tabController,
+            indicatorColor: AppTheme.jordyBlue,
+            labelColor: AppTheme.jordyBlue,
+            unselectedLabelColor: Colors.white54,
+            tabs: _categories.map((c) => Tab(text: c)).toList(),
+          ),
+        ),
+        body: Column(
+          children: [
+            // Grid de productos (ocupa la mayor parte)
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: _categories.map((category) {
+                  return _ProductGrid(
+                    category: category,
+                    cart: _cart,
+                    onAdd: _addToCart,
+                    onRemove: _removeFromCart,
+                  );
+                }).toList(),
+              ),
+            ),
 
-          // Carrito y botones (parte inferior)
-          SafeArea(
-            child: _CartBottomBar(
-              cart: _cart,
-              total: _total,
-              tableId: widget.tableId,
+            // Carrito y botones (parte inferior)
+            SafeArea(
+              child: _CartBottomBar(
+                cart: _cart,
+                total: _total,
+                tableId: widget.tableId,
+                existingOrderId: _currentOrderId,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -297,11 +370,13 @@ class _CartBottomBar extends StatelessWidget {
   final Map<String, CartItem> cart;
   final double total;
   final int tableId;
+  final String? existingOrderId; // ID de orden existente (si se está editando)
 
   const _CartBottomBar({
     required this.cart,
     required this.total,
     required this.tableId,
+    this.existingOrderId,
   });
 
   @override
@@ -412,8 +487,21 @@ class _CartBottomBar extends StatelessWidget {
     );
   }
 
-  void _enviarACocina(BuildContext context) {
-    // Crear orden con items del carrito
+  Future<void> _enviarACocina(BuildContext context) async {
+    // 1. Mostrar diálogo de confirmación
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => OrderConfirmationDialog(
+        cart: cart,
+        total: total,
+        tableNumber: tableId,
+      ),
+    );
+
+    // 2. Si el usuario cancela, no hacer nada
+    if (confirmed != true) return;
+
+    // 3. Crear items de la orden
     final orderItems = cart.values.map((item) {
       return OrderItem(
         productId: item.id,
@@ -423,20 +511,99 @@ class _CartBottomBar extends StatelessWidget {
       );
     }).toList();
 
-    final order = OrderEntity(
-      id: const Uuid().v4(),
-      tableNumber: tableId.toString(),
-      status: 'pending',
-      items: orderItems,
-      subtotal: total,
-      total: total,
-      paymentMethod: '',
-      createdBy: 'mesero_demo',
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
-    );
+    // 4. Si hay una orden existente, ACTUALIZAR. Si no, CREAR
+    if (existingOrderId != null) {
+      // ACTUALIZAR orden existente
+      final order = OrderEntity(
+        id: existingOrderId!,
+        tableNumber: tableId.toString(),
+        status: 'pending',
+        items: orderItems,
+        subtotal: total,
+        total: total,
+        paymentMethod: '',
+        createdBy: 'mesero_demo',
+        createdAt: DateTime.now(), // Mantener original en producción
+        updatedAt: DateTime.now(),
+      );
 
-    context.read<OrderBloc>().add(CreateOrderEvent(order));
+      context.read<OrderBloc>().add(UpdateOrderEvent(order));
+
+      // IMPRIMIR ticket actualizado
+      await _printOrder(order);
+
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Orden actualizada ✓'),
+            backgroundColor: Colors.green,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    } else {
+      // CREAR nueva orden
+      final orderId = const Uuid().v4();
+      final order = OrderEntity(
+        id: orderId,
+        tableNumber: tableId.toString(),
+        status: 'pending',
+        items: orderItems,
+        subtotal: total,
+        total: total,
+        paymentMethod: '',
+        createdBy: 'mesero_demo',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      // Crear orden en Firebase
+      context.read<OrderBloc>().add(CreateOrderEvent(order));
+
+      // Actualizar estado de la mesa a "ocupada"
+      // Usamos el repositorio directamente para actualizar
+      // El Stream detectará el cambio automáticamente
+      try {
+        // Primero obtener la mesa por su número para tener el ID correcto
+        final tableRepository = getIt<TableRepository>();
+        final table = await tableRepository.getTableByNumber(tableId);
+
+        if (table != null) {
+          await tableRepository.updateTableStatus(
+            table.id, // ← ID correcto del documento Firebase
+            TableStatus.occupied,
+            orderId,
+          );
+        }
+      } catch (e) {
+        // Si falla, mostrar error pero no bloquear la creación de la orden
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Orden creada, pero error al actualizar mesa: $e'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  /// Imprime el ticket de la orden
+  Future<void> _printOrder(OrderEntity order) async {
+    try {
+      final printerRepository = getIt<PrinterRepository>();
+      final isConnected = await printerRepository.isConnected();
+
+      if (isConnected) {
+        await printerRepository.printTicket(order);
+      } else {
+        print('Impresora no conectada - ticket no impreso');
+      }
+    } catch (e) {
+      // Si falla la impresión, no bloquear el flujo
+      print('Error al imprimir: $e');
+    }
   }
 }
 
