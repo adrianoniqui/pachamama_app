@@ -23,6 +23,12 @@ import 'package:pachamama_pos/features/tables/domain/usecases/update_table_statu
 import 'package:pachamama_pos/features/tables/domain/usecases/initialize_tables.dart';
 import 'package:pachamama_pos/features/tables/presentation/bloc/table_bloc.dart';
 
+// Products
+import 'package:pachamama_pos/features/products/data/repositories/product_repository_impl.dart';
+import 'package:pachamama_pos/features/products/domain/repositories/product_repository.dart';
+import 'package:pachamama_pos/features/products/domain/usecases/get_products.dart';
+import 'package:pachamama_pos/features/products/presentation/bloc/product_bloc.dart';
+
 // Printer
 import 'package:pachamama_pos/features/printer/domain/repositories/printer_repository.dart';
 import 'package:pachamama_pos/features/printer/data/repositories/bluetooth_printer_repository.dart';
@@ -51,6 +57,11 @@ Future<void> setupDependencies() async {
   // Tables Repository
   getIt.registerLazySingleton<TableRepository>(
     () => FirebaseTableRepository(getIt()),
+  );
+
+  // Products Repository
+  getIt.registerLazySingleton<ProductRepository>(
+    () => ProductRepositoryImpl(firestore: getIt()),
   );
 
   // Printer Repository
@@ -85,6 +96,12 @@ Future<void> setupDependencies() async {
   getIt.registerLazySingleton(() => InitializeTables(getIt()));
 
   // ═══════════════════════════════════════════════════════════
+  // USE CASES - PRODUCTS
+  // ═══════════════════════════════════════════════════════════
+
+  getIt.registerLazySingleton(() => GetProducts(getIt()));
+
+  // ═══════════════════════════════════════════════════════════
   // BLOCS
   // ═══════════════════════════════════════════════════════════
 
@@ -111,4 +128,7 @@ Future<void> setupDependencies() async {
       initializeTables: getIt(),
     ),
   );
+
+  // ProductBloc - Factory para múltiples instancias
+  getIt.registerFactory(() => ProductBloc(getProducts: getIt()));
 }

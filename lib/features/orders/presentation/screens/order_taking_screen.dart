@@ -3,10 +3,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/di/injection.dart';
+import '../../../../core/domain/entities/product.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../tables/domain/entities/table_entity.dart';
 import '../../../tables/domain/repositories/table_repository.dart';
 import '../../../printer/domain/repositories/printer_repository.dart';
+import '../../../products/presentation/bloc/product_bloc.dart';
+import '../../../products/presentation/bloc/product_event.dart';
+import '../../../products/presentation/bloc/product_state.dart';
 import '../../domain/entities/order_entity.dart';
 import '../../domain/entities/order_item.dart';
 import '../bloc/order_bloc.dart';
@@ -114,79 +118,82 @@ class _OrderTakingScreenState extends State<OrderTakingScreen>
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<OrderBloc, OrderState>(
-      listener: (context, state) {
-        // Cuando se carga una orden existente, pre-llenar el carrito
-        if (state is OrderLoaded && _cart.isEmpty) {
-          setState(() {
-            for (final item in state.order.items) {
-              _cart[item.productId] = CartItem(
-                id: item.productId,
-                name: item.name,
-                price: item.price,
-                quantity: item.quantity,
-              );
-            }
-          });
-        }
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Row(
-            children: [
-              Text('Mesa ${widget.tableId}'),
-              if (_isLoadingOrder) ...[
-                const SizedBox(width: 12),
-                const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+    return BlocProvider<ProductBloc>(
+      create: (context) => getIt<ProductBloc>()..add(const LoadProductsEvent()),
+      child: BlocListener<OrderBloc, OrderState>(
+        listener: (context, state) {
+          // Cuando se carga una orden existente, pre-llenar el carrito
+          if (state is OrderLoaded && _cart.isEmpty) {
+            setState(() {
+              for (final item in state.order.items) {
+                _cart[item.productId] = CartItem(
+                  id: item.productId,
+                  name: item.name,
+                  price: item.price,
+                  quantity: item.quantity,
+                );
+              }
+            });
+          }
+        },
+        child: Scaffold(
+          appBar: AppBar(
+            title: Row(
+              children: [
+                Text('Mesa ${widget.tableId}'),
+                if (_isLoadingOrder) ...[
+                  const SizedBox(width: 12),
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
                   ),
-                ),
+                ],
               ],
+            ),
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () => context.pop(),
+            ),
+            bottom: TabBar(
+              controller: _tabController,
+              indicatorColor: AppTheme.jordyBlue,
+              labelColor: AppTheme.jordyBlue,
+              unselectedLabelColor: Colors.white54,
+              tabs: _categories.map((c) => Tab(text: c)).toList(),
+            ),
+          ),
+          body: Column(
+            children: [
+              // Grid de productos (ocupa la mayor parte)
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: _categories.map((category) {
+                    return _ProductGrid(
+                      category: category,
+                      cart: _cart,
+                      onAdd: _addToCart,
+                      onRemove: _removeFromCart,
+                    );
+                  }).toList(),
+                ),
+              ),
+
+              // Carrito y botones (parte inferior)
+              SafeArea(
+                child: _CartBottomBar(
+                  cart: _cart,
+                  total: _total,
+                  tableId: widget.tableId,
+                  existingOrderId: _currentOrderId,
+                ),
+              ),
             ],
           ),
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => context.pop(),
-          ),
-          bottom: TabBar(
-            controller: _tabController,
-            indicatorColor: AppTheme.jordyBlue,
-            labelColor: AppTheme.jordyBlue,
-            unselectedLabelColor: Colors.white54,
-            tabs: _categories.map((c) => Tab(text: c)).toList(),
-          ),
-        ),
-        body: Column(
-          children: [
-            // Grid de productos (ocupa la mayor parte)
-            Expanded(
-              child: TabBarView(
-                controller: _tabController,
-                children: _categories.map((category) {
-                  return _ProductGrid(
-                    category: category,
-                    cart: _cart,
-                    onAdd: _addToCart,
-                    onRemove: _removeFromCart,
-                  );
-                }).toList(),
-              ),
-            ),
-
-            // Carrito y botones (parte inferior)
-            SafeArea(
-              child: _CartBottomBar(
-                cart: _cart,
-                total: _total,
-                tableId: widget.tableId,
-                existingOrderId: _currentOrderId,
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -209,56 +216,85 @@ class _ProductGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Productos demo por categoría
-    final products = _getProductsByCategory(category);
+    return BlocBuilder<ProductBloc, ProductState>(
+      builder: (context, state) {
+        if (state is ProductLoading) {
+          return const Center(child: CircularProgressIndicator());
+        }
 
-    return GridView.builder(
-      padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 0.75,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-      ),
-      itemCount: products.length,
-      itemBuilder: (context, index) {
-        final product = products[index];
-        final quantity = cart[product.id]?.quantity ?? 0;
+        if (state is ProductError) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                const SizedBox(height: 16),
+                Text(
+                  'Error: ${state.message}',
+                  style: const TextStyle(color: Colors.red),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () {
+                    context.read<ProductBloc>().add(const LoadProductsEvent());
+                  },
+                  child: const Text('Reintentar'),
+                ),
+              ],
+            ),
+          );
+        }
 
-        return _ProductCard(
-          product: product,
-          quantity: quantity,
-          onAdd: () => onAdd(product.id, product.name, product.price),
-          onRemove: () => onRemove(product.id),
-        );
+        if (state is ProductsLoaded) {
+          // Filtrar productos por categoría
+          final products = state.products
+              .where((p) => p.category == category && p.isAvailable)
+              .toList();
+
+          if (products.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.inbox_outlined, size: 64, color: Colors.grey[600]),
+                  const SizedBox(height: 16),
+                  Text(
+                    'No hay productos en "$category"',
+                    style: TextStyle(color: Colors.grey[600], fontSize: 16),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          return GridView.builder(
+            padding: const EdgeInsets.all(16),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              childAspectRatio: 0.75,
+              crossAxisSpacing: 16,
+              mainAxisSpacing: 16,
+            ),
+            itemCount: products.length,
+            itemBuilder: (context, index) {
+              final product = products[index];
+              final quantity = cart[product.id]?.quantity ?? 0;
+
+              return _ProductCard(
+                product: product,
+                quantity: quantity,
+                onAdd: () => onAdd(product.id, product.name, product.price),
+                onRemove: () => onRemove(product.id),
+              );
+            },
+          );
+        }
+
+        // Estado inicial
+        return const Center(child: Text('Cargando productos...'));
       },
     );
-  }
-
-  List<Product> _getProductsByCategory(String category) {
-    // TODO: Conectar con Firebase para obtener productos reales
-    if (category == 'Chicharrones') {
-      return [
-        Product(id: 'chich_1', name: 'Chicharrón Clásico', price: 20.0),
-        Product(id: 'chich_2', name: 'Chicharrón Premium', price: 25.0),
-        Product(id: 'chich_3', name: 'Chicharrón Picante', price: 22.0),
-        Product(id: 'chich_4', name: 'Chicharrón Familiar', price: 35.0),
-      ];
-    } else if (category == 'Bebidas') {
-      return [
-        Product(id: 'beb_1', name: 'Inca Kola', price: 5.0),
-        Product(id: 'beb_2', name: 'Coca Cola', price: 5.0),
-        Product(id: 'beb_3', name: 'Chicha Morada', price: 6.0),
-        Product(id: 'beb_4', name: 'Limonada', price: 4.0),
-      ];
-    } else {
-      return [
-        Product(id: 'ext_1', name: 'Papas Fritas', price: 8.0),
-        Product(id: 'ext_2', name: 'Yuca Frita', price: 7.0),
-        Product(id: 'ext_3', name: 'Ensalada', price: 10.0),
-        Product(id: 'ext_4', name: 'Camote Frito', price: 6.0),
-      ];
-    }
   }
 }
 
@@ -608,14 +644,6 @@ class _CartBottomBar extends StatelessWidget {
 }
 
 // Modelos auxiliares
-class Product {
-  final String id;
-  final String name;
-  final double price;
-
-  Product({required this.id, required this.name, required this.price});
-}
-
 class CartItem {
   final String id;
   final String name;
